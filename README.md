@@ -1,4 +1,4 @@
-# Loan EMI Calculator
+# Loan Emi Calculator
 
 Enter the loan amount in rupees, the annual interest rate, and the number of months. The calculator shows the monthly payment (EMI), total interest, and total repayment.
 
@@ -6,8 +6,7 @@ Enter the loan amount in rupees, the annual interest rate, and the number of mon
 
 Requirements are Node.js 20.19 or newer on the 20.x line, or Node.js 22.12 or newer.
 
-```sh
-npm ci
+```
 npm run dev
 ```
 
