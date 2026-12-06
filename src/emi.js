@@ -1,8 +1,8 @@
-export function validateLoan(values) {
-  const errors = {};
+export function estimateLoan(values) {
   const amount = parseInput(values.amount);
   const annualRate = parseInput(values.annualRate);
   const months = parseInput(values.months);
+  const errors = {};
 
   if (!Number.isFinite(amount) || amount < 0.01) {
     errors.amount = 'Enter a loan amount of at least ₹0.01.';
@@ -11,10 +11,19 @@ export function validateLoan(values) {
     errors.annualRate = 'Enter an annual interest rate of 0% or more.';
   }
   if (!Number.isSafeInteger(months) || months < 1) {
-    errors.months = 'Enter a whole number of months greater than zero.';
+    errors.months = 'Enter at least 1 month, using a whole number.';
   }
 
-  return errors;
+  if (Object.keys(errors).length > 0) {
+    return { errors };
+  }
+
+  const result = calculateEmi(amount, annualRate, months);
+  if (!Number.isFinite(result.totalRepayment)) {
+    return { errors: { form: 'Use a smaller loan amount, interest rate, or tenure.' } };
+  }
+
+  return { errors, estimate: { ...result, principal: amount } };
 }
 
 function parseInput(value) {

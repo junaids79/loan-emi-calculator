@@ -1,5 +1,5 @@
 import React, { useId, useState } from 'react';
-import { calculateEmi, validateLoan } from './emi.js';
+import { estimateLoan } from './emi.js';
 import './LoanEmiCalculator.css';
 
 const initialValues = { amount: '500000', annualRate: '9.5', months: '60' };
@@ -14,50 +14,38 @@ const fields = [
   { name: 'months', label: 'Loan tenure', unit: 'months', spokenUnit: 'months', min: '1', step: '1' },
 ];
 
-function getEstimate(values) {
-  const { amount, annualRate, months } = values;
-  return calculateEmi(Number(amount), Number(annualRate), Number(months));
-}
-
 export function LoanEmiCalculator() {
   const id = useId();
   const [values, setValues] = useState(initialValues);
   const [errors, setErrors] = useState({});
-  const [calculationError, setCalculationError] = useState('');
   const [estimate, setEstimate] = useState(() => ({
     values: initialValues,
-    ...getEstimate(initialValues),
+    ...estimateLoan(initialValues).estimate,
   }));
   const needsCalculation = fields.some(({ name }) => values[name] !== estimate.values[name]);
-  const principalShare = Number(estimate.values.amount) / estimate.totalRepayment * 100;
+  const principalShare = estimate.principal / estimate.totalRepayment * 100;
 
   function updateValue(event) {
     const { name, value } = event.target;
     setValues((current) => ({ ...current, [name]: value }));
-    setErrors((current) => ({ ...current, [name]: undefined }));
-    setCalculationError('');
+    setErrors((current) => ({ ...current, [name]: undefined, form: undefined }));
   }
 
   function handleSubmit(event) {
     event.preventDefault();
     const form = event.currentTarget;
-    const nextErrors = validateLoan(values);
+    const { errors: nextErrors, estimate: nextEstimate } = estimateLoan(values);
     setErrors(nextErrors);
-    setCalculationError('');
+
+    if (nextEstimate) {
+      setEstimate({ values, ...nextEstimate });
+      return;
+    }
 
     const firstInvalid = fields.find(({ name }) => nextErrors[name]);
     if (firstInvalid) {
       requestAnimationFrame(() => form.elements.namedItem(firstInvalid.name)?.focus());
-      return;
     }
-
-    const result = getEstimate(values);
-    if (!Number.isFinite(result.totalRepayment)) {
-      setCalculationError('This estimate is too large. Try a smaller loan amount, rate, or tenure.');
-      return;
-    }
-
-    setEstimate({ values, ...result });
   }
 
   return (
@@ -100,7 +88,7 @@ export function LoanEmiCalculator() {
             );
           })}
           <button type="submit">Calculate EMI</button>
-          {calculationError && <p className="emi-error" role="alert">{calculationError}</p>}
+          {errors.form && <p className="emi-error" role="alert">{errors.form}</p>}
         </form>
 
         <section className="emi-results" aria-labelledby={`${id}-results`}>
@@ -113,7 +101,7 @@ export function LoanEmiCalculator() {
             <dl className="emi-totals">
               <div>
                 <dt><span className="emi-key emi-key-principal" />Principal</dt>
-                <dd>{currency.format(Number(estimate.values.amount))}</dd>
+                <dd>{currency.format(estimate.principal)}</dd>
               </div>
               <div>
                 <dt><span className="emi-key emi-key-interest" />Total interest</dt>
